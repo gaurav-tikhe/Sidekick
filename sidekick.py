@@ -15,9 +15,13 @@ import uuid
 import asyncio
 import os
 from datetime import datetime
-
+from langsmith import traceable
 
 load_dotenv(override=True)
+
+os.environ["LANGCHAIN_TRACING_V2"] = "true"
+os.environ["LANGCHAIN_API_KEY"] = os.getenv("langsmith_api_key")
+os.environ["LANGCHAIN_PROJECT"] = "sidekick_agent"
 
 
 class State(TypedDict):
@@ -52,7 +56,7 @@ class Sidekick:
         self.tools, self.browser, self.playwright = await playwright_tools()
         self.tools += await other_tools()
         worker_llm = ChatGoogleGenerativeAI(api_key=self.gemini_key, model="gemini-3.1-flash-lite")
-        self.worker_llm_with_tools = worker_llm.bind_tools(worker_llm)
+        self.worker_llm_with_tools = worker_llm.bind_tools(self.tools)
         evaluator_llm = ChatGroq(groq_api_key=self.groq_key, model = "llama-3.3-70b-versatile")
         self.evaluator_llm_with_output = evaluator_llm.with_structured_output(EvaluatorOutput)
         await self.build_graph()
